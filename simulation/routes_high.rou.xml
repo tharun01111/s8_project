@@ -1,0 +1,54 @@
+
+<routes>
+
+    <!-- Vehicle definition -->
+
+    <vType id="car"
+           accel="2.6"
+           decel="4.5"
+           sigma="0.5"
+           length="5"
+           minGap="2.5"
+           maxSpeed="13.89"/>
+
+    <!-- Routes -->
+
+    <route id="west_to_east"
+           edges="west_in east_out"/>
+
+    <route id="east_to_west"
+           edges="east_in west_out"/>
+
+    <route id="north_to_south"
+           edges="north_in south_out"/>
+
+    <route id="south_to_north"
+           edges="south_in north_out"/>
+
+    <!-- High traffic generation: 1000 vehicles/hour per direction -->
+
+    <flow id="west_flow"
+          type="car"
+          route="west_to_east"
+          begin="0" end="600"
+          vehsPerHour="1000"/>
+
+    <flow id="east_flow"
+          type="car"
+          route="east_to_west"
+          begin="0" end="600"
+          vehsPerHour="1000"/>
+
+    <flow id="north_flow"
+          type="car"
+          route="north_to_south"
+          begin="0" end="600"
+          vehsPerHour="1000"/>
+
+    <flow id="south_flow"
+          type="car"
+          route="south_to_north"
+          begin="0" end="600"
+          vehsPerHour="1000"/>
+
+</routes>
