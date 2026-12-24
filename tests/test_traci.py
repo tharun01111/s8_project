@@ -1,24 +1,26 @@
 import os
+import sys
+from pathlib import Path
 import traci
 
-SUMO_HOME = r"C:\Program Files\SUMO"
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
-SUMO_GUI = os.path.join(
-    SUMO_HOME, "bin", "sumo-gui.exe"
-)
+from src.utils.paths import NORMAL_SUMO_CONFIG
 
-SUMO_CONFIG = os.path.join(
-    os.path.dirname(__file__),
-    "simulation",
-    "simulation.sumocfg"
-)
+SUMO_HOME = Path(os.environ.get("SUMO_HOME", r"C:\Program Files\SUMO"))
 
-print("Checking SUMO GUI:", os.path.exists(SUMO_GUI))
-print("Checking config:", os.path.exists(SUMO_CONFIG))
+SUMO_GUI = SUMO_HOME / "bin" / "sumo-gui.exe"
+
+SUMO_CONFIG = NORMAL_SUMO_CONFIG
+
+print("Checking SUMO GUI:", SUMO_GUI.exists())
+print("Checking config:", SUMO_CONFIG.exists())
 
 sumo_command = [
-    SUMO_GUI,
-    "-c", SUMO_CONFIG,
+    str(SUMO_GUI),
+    "-c", str(SUMO_CONFIG),
     "--delay", "100"
 ]
 

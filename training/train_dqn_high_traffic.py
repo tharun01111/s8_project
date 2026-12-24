@@ -1,10 +1,21 @@
 
-import os
+import sys
 import csv
+from pathlib import Path
 import numpy as np
 
-from traffic_env import TrafficEnv
-from dqn_agent import DQNAgent
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from src.environment.traffic_env import TrafficEnv
+from src.agents.dqn_agent import DQNAgent
+from src.utils.paths import (
+    HIGH_MODEL_PATH,
+    HIGH_SUMO_CONFIG,
+    MODELS_DIR,
+    TRAINING_RESULTS_DIR,
+)
 
 
 # ----------------------------------------
@@ -16,30 +27,36 @@ EPISODES = 100
 STATE_SIZE = 10
 ACTION_SIZE = 4
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+HIGH_CONFIG = HIGH_SUMO_CONFIG
 
-RESULTS_DIR = os.path.join(BASE_DIR, "results")
-MODELS_DIR = os.path.join(BASE_DIR, "models")
+TRAINING_SEED_BASE = 1000
 
-os.makedirs(RESULTS_DIR, exist_ok=True)
-os.makedirs(MODELS_DIR, exist_ok=True)
+BASE_DIR = PROJECT_ROOT
 
-CSV_PATH = os.path.join(
-    RESULTS_DIR,
-    "dqn_training.csv"
-)
+RESULTS_DIR = TRAINING_RESULTS_DIR
 
-MODEL_PATH = os.path.join(
-    MODELS_DIR,
-    "dqn_traffic_model.pth"
-)
+RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+MODELS_DIR.mkdir(parents=True, exist_ok=True)
+
+
+# Separate high-traffic training log
+
+CSV_PATH = RESULTS_DIR / "dqn_high_traffic_training.csv"
+
+
+# Separate high-traffic model
+
+MODEL_PATH = HIGH_MODEL_PATH
 
 
 # ----------------------------------------
 # INITIALIZE ENVIRONMENT AND AGENT
 # ----------------------------------------
 
-env = TrafficEnv(use_gui=False)
+env = TrafficEnv(
+    use_gui=False,
+    config_file=HIGH_CONFIG
+)
 
 agent = DQNAgent(
     state_size=STATE_SIZE,
@@ -63,6 +80,7 @@ try:
 
         writer.writerow([
             "Episode",
+            "Seed",
             "Total Reward",
             "Average Queue",
             "Average Waiting Time",
@@ -73,12 +91,14 @@ try:
 
         for episode in range(1, EPISODES + 1):
 
-            state, info = env.reset()
+            # Use a different traffic seed per episode
+
+            seed = TRAINING_SEED_BASE + episode
+
+            state, info = env.reset(seed=seed)
 
             total_reward = 0
 
-            queue_values = []
-            waiting_values = []
             losses = []
 
             steps = 0
@@ -123,39 +143,32 @@ try:
 
                 total_reward += reward
 
-                queue_values.append(info["queue"])
-
-                waiting_values.append(
-                    info["waiting_time"]
-                )
-
                 steps += 1
 
                 state = next_state
 
-            # Decay exploration after each episode
+            # Get actual per-second episode metrics
 
-            agent.decay_epsilon()
+            metrics = env.get_episode_metrics()
 
-            average_queue = (
-                np.mean(queue_values)
-                if queue_values else 0
-            )
+            average_queue = metrics["average_queue"]
 
-            average_waiting = (
-                np.mean(waiting_values)
-                if waiting_values else 0
-            )
+            average_waiting = metrics["average_waiting"]
 
             average_loss = (
                 np.mean(losses)
                 if losses else 0
             )
 
+            # Decay exploration after each episode
+
+            agent.decay_epsilon()
+
             # Save episode results
 
             writer.writerow([
                 episode,
+                seed,
                 total_reward,
                 average_queue,
                 average_waiting,
@@ -168,6 +181,7 @@ try:
 
             print(
                 f"Episode {episode}/{EPISODES} | "
+                f"Seed: {seed} | "
                 f"Reward: {total_reward:.2f} | "
                 f"Queue: {average_queue:.2f} | "
                 f"Waiting: {average_waiting:.2f} | "
@@ -181,9 +195,13 @@ try:
 
                 agent.save(MODEL_PATH)
 
-    print("\nDQN training completed!")
+                print("High-traffic model checkpoint saved!")
+
+    print("\nHigh-traffic DQN training completed!")
 
     agent.save(MODEL_PATH)
+
+    print("Final model saved:", MODEL_PATH)
 
 finally:
 

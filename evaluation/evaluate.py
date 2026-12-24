@@ -1,31 +1,30 @@
 
-import os
+import sys
 import csv
+from pathlib import Path
 
-from traffic_env import TrafficEnv
-from dqn_agent import DQNAgent
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from src.environment.traffic_env import TrafficEnv
+from src.agents.dqn_agent import DQNAgent
+from src.utils.paths import EVALUATION_RESULTS_DIR, NORMAL_MODEL_PATH
 
 
 # ----------------------------------------
 # CONFIGURATION
 # ----------------------------------------
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+BASE_DIR = PROJECT_ROOT
 
-MODEL_PATH = os.path.join(
-    BASE_DIR,
-    "models",
-    "dqn_traffic_model.pth"
-)
+MODEL_PATH = NORMAL_MODEL_PATH
 
-RESULTS_DIR = os.path.join(BASE_DIR, "results")
+RESULTS_DIR = EVALUATION_RESULTS_DIR
 
-CSV_PATH = os.path.join(
-    RESULTS_DIR,
-    "evaluation_results.csv"
-)
+CSV_PATH = RESULTS_DIR / "evaluation_results.csv"
 
-os.makedirs(RESULTS_DIR, exist_ok=True)
+RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 
 STATE_SIZE = 10
 ACTION_SIZE = 4
@@ -139,10 +138,10 @@ def run_experiment(controller):
 # LOAD TRAINED DQN MODEL
 # ----------------------------------------
 
-if not os.path.exists(MODEL_PATH):
+if not MODEL_PATH.exists():
 
     raise FileNotFoundError(
-        "Trained DQN model not found: " + MODEL_PATH
+        "Trained DQN model not found: " + str(MODEL_PATH)
     )
 
 agent = DQNAgent(

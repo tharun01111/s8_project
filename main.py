@@ -1,22 +1,18 @@
 import os
+from pathlib import Path
 import traci
-from traffic_monitor import TrafficMonitor
+from src.environment.traffic_monitor import TrafficMonitor
+from src.utils.paths import NORMAL_SUMO_CONFIG
 
 # ==========================================
 # 1. SUMO CONFIGURATION
 # ==========================================
 
-SUMO_HOME = r"C:\Program Files\SUMO"
+SUMO_HOME = Path(os.environ.get("SUMO_HOME", r"C:\Program Files\SUMO"))
 
-SUMO_GUI = os.path.join(
-    SUMO_HOME, "bin", "sumo-gui.exe"
-)
+SUMO_GUI = str(SUMO_HOME / "bin" / "sumo-gui.exe")
 
-SUMO_CONFIG = os.path.join(
-    os.path.dirname(__file__),
-    "simulation",
-    "simulation.sumocfg"
-)
+SUMO_CONFIG = str(NORMAL_SUMO_CONFIG)
 
 SIMULATION_END = 900
 GREEN_TIME = 20

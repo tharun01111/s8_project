@@ -1,6 +1,7 @@
-import os
 import csv
 import traci
+
+from src.utils.paths import EVALUATION_RESULTS_DIR, PROJECT_ROOT
 
 
 class TrafficMonitor:
@@ -33,16 +34,11 @@ class TrafficMonitor:
 
         self.sample_interval = 5
 
-        self.base_dir = os.path.dirname(
-            os.path.abspath(__file__)
-        )
+        self.base_dir = PROJECT_ROOT
 
-        self.results_dir = os.path.join(
-            self.base_dir,
-            "results"
-        )
+        self.results_dir = EVALUATION_RESULTS_DIR
 
-        os.makedirs(self.results_dir, exist_ok=True)
+        self.results_dir.mkdir(parents=True, exist_ok=True)
 
     # --------------------------------
     # 1. COUNT VEHICLES AND QUEUES
@@ -208,10 +204,7 @@ class TrafficMonitor:
             print("No monitoring data collected.")
             return
 
-        filename = os.path.join(
-            self.results_dir,
-            "traffic_data.csv"
-        )
+        filename = self.results_dir / "traffic_data.csv"
 
         fieldnames = list(self.rows[0].keys())
 

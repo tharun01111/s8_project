@@ -1,39 +1,41 @@
 
-import os
+import sys
 import csv
 import statistics
+from pathlib import Path
 
-from traffic_env import TrafficEnv
-from dqn_agent import DQNAgent
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from src.environment.traffic_env import TrafficEnv
+from src.agents.dqn_agent import DQNAgent
+from src.utils.paths import (
+    EVALUATION_RESULTS_DIR,
+    HIGH_MODEL_PATH,
+    HIGH_SUMO_CONFIG,
+    NORMAL_MODEL_PATH,
+)
 
 
 # ----------------------------------------
 # CONFIGURATION
 # ----------------------------------------
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+BASE_DIR = PROJECT_ROOT
 
-MODEL_PATH = os.path.join(
-    BASE_DIR,
-    "models",
-    "dqn_traffic_model.pth"
-)
+NORMAL_MODEL = NORMAL_MODEL_PATH
 
-HIGH_CONFIG = "simulation/simulation_high.sumocfg"
+HIGH_MODEL = HIGH_MODEL_PATH
 
-RESULTS_DIR = os.path.join(BASE_DIR, "results")
+HIGH_CONFIG = HIGH_SUMO_CONFIG
 
-DETAIL_PATH = os.path.join(
-    RESULTS_DIR,
-    "high_traffic_details.csv"
-)
+RESULTS_DIR = EVALUATION_RESULTS_DIR
+RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 
-SUMMARY_PATH = os.path.join(
-    RESULTS_DIR,
-    "high_traffic_summary.csv"
-)
+DETAIL_PATH = RESULTS_DIR / "three_controller_details.csv"
 
-os.makedirs(RESULTS_DIR, exist_ok=True)
+SUMMARY_PATH = RESULTS_DIR / "three_controller_summary.csv"
 
 SEEDS = [11, 22, 33, 44, 55]
 
@@ -42,18 +44,35 @@ ACTION_SIZE = 4
 
 
 # ----------------------------------------
-# LOAD TRAINED DQN
+# VERIFY MODELS
 # ----------------------------------------
 
-if not os.path.exists(MODEL_PATH):
-    raise FileNotFoundError(MODEL_PATH)
+for path in [NORMAL_MODEL, HIGH_MODEL]:
 
-agent = DQNAgent(
+    if not path.exists():
+        raise FileNotFoundError(
+            "Model not found: " + str(path)
+        )
+
+
+# ----------------------------------------
+# LOAD BOTH DQN MODELS
+# ----------------------------------------
+
+normal_agent = DQNAgent(
     state_size=STATE_SIZE,
     action_size=ACTION_SIZE
 )
 
-agent.load(MODEL_PATH)
+normal_agent.load(NORMAL_MODEL)
+
+
+high_agent = DQNAgent(
+    state_size=STATE_SIZE,
+    action_size=ACTION_SIZE
+)
+
+high_agent.load(HIGH_MODEL)
 
 
 # ----------------------------------------
@@ -74,9 +93,6 @@ def run_experiment(controller, seed):
         total_reward = 0
         done = False
 
-        # Fixed-time controller:
-        # Two 10-second green actions, then switch.
-
         fixed_actions = [1, 1, 2]
         fixed_index = 0
 
@@ -90,9 +106,16 @@ def run_experiment(controller, seed):
                     fixed_index + 1
                 ) % len(fixed_actions)
 
-            elif controller == "dqn":
+            elif controller == "normal_dqn":
 
-                action = agent.select_action(
+                action = normal_agent.select_action(
+                    state,
+                    explore=False
+                )
+
+            elif controller == "high_dqn":
+
+                action = high_agent.select_action(
                     state,
                     explore=False
                 )
@@ -136,13 +159,19 @@ def run_experiment(controller, seed):
 
 all_results = []
 
+controllers = [
+    "fixed",
+    "normal_dqn",
+    "high_dqn"
+]
+
 for seed in SEEDS:
 
     print("\n================================")
-    print("HIGH-TRAFFIC SEED:", seed)
+    print("EVALUATION SEED:", seed)
     print("================================")
 
-    for controller in ["fixed", "dqn"]:
+    for controller in controllers:
 
         print("\nController:", controller)
 
@@ -162,11 +191,7 @@ for seed in SEEDS:
 # SAVE INDIVIDUAL RESULTS
 # ----------------------------------------
 
-with open(
-    DETAIL_PATH,
-    "w",
-    newline=""
-) as file:
+with open(DETAIL_PATH, "w", newline="") as file:
 
     writer = csv.DictWriter(
         file,
@@ -186,12 +211,12 @@ with open(
 
 
 # ----------------------------------------
-# CALCULATE MEAN AND STANDARD DEVIATION
+# CALCULATE SUMMARY
 # ----------------------------------------
 
 summary = {}
 
-for controller in ["fixed", "dqn"]:
+for controller in controllers:
 
     rows = [
         result for result in all_results
@@ -216,81 +241,73 @@ for controller in ["fixed", "dqn"]:
 
 
 # ----------------------------------------
-# DISPLAY COMPARISON
+# DISPLAY RESULTS
 # ----------------------------------------
 
-print("\n\n========== HIGH-TRAFFIC RESULTS ==========\n")
+print("\n========== THREE CONTROLLER RESULTS ==========\n")
 
 print(
     f"{'Metric':<23}"
-    f"{'Fixed-Time':>20}"
-    f"{'DQN':>20}"
+    f"{'Fixed':>17}"
+    f"{'Normal DQN':>19}"
+    f"{'High DQN':>19}"
 )
 
-print("-" * 63)
+print("-" * 78)
 
-for metric, label in [
+metric_labels = [
     ("average_queue", "Average queue"),
     ("average_waiting", "Average waiting"),
     ("throughput", "Throughput"),
     ("total_reward", "Total reward")
-]:
+]
 
-    fixed = summary["fixed"][metric]
-    dqn = summary["dqn"][metric]
+for metric, label in metric_labels:
 
-    print(
-        f"{label:<23}"
-        f"{fixed['mean']:>12.3f} ± {fixed['std']:<6.3f}"
-        f"{dqn['mean']:>12.3f} ± {dqn['std']:<6.3f}"
-    )
+    print(f"\n{label}")
 
+    for controller in controllers:
 
-# ----------------------------------------
-# CALCULATE IMPROVEMENTS
-# ----------------------------------------
+        values = summary[controller][metric]
 
-for metric, label in [
-    ("average_queue", "Queue reduction"),
-    ("average_waiting", "Waiting-time reduction")
-]:
-
-    fixed_mean = summary["fixed"][metric]["mean"]
-    dqn_mean = summary["dqn"][metric]["mean"]
-
-    improvement = (
-        (fixed_mean - dqn_mean) /
-        max(abs(fixed_mean), 1e-9)
-    ) * 100
-
-    print(f"\n{label}: {improvement:.2f}%")
-
-
-# Throughput improvement
-
-fixed_throughput = summary["fixed"]["throughput"]["mean"]
-dqn_throughput = summary["dqn"]["throughput"]["mean"]
-
-throughput_improvement = (
-    (dqn_throughput - fixed_throughput) /
-    max(abs(fixed_throughput), 1e-9)
-) * 100
-
-print(
-    f"Throughput improvement: "
-    f"{throughput_improvement:.2f}%"
-)
+        print(
+            f"{controller:<15}"
+            f"{values['mean']:>12.3f} "
+            f"± {values['std']:.3f}"
+        )
 
 
 # ----------------------------------------
-# SAVE SUMMARY
+# CALCULATE IMPROVEMENT OVER FIXED-TIME
 # ----------------------------------------
 
-with open(
-    SUMMARY_PATH,
-    "w",
-    newline=""
-) as file:
+print("\n========== IMPROVEMENT OVER FIXED-TIME ==========")
+
+for controller in ["normal_dqn", "high_dqn"]:
+
+    print("\nController:", controller)
+
+    for metric, label in [
+        ("average_queue", "Queue reduction"),
+        ("average_waiting", "Waiting reduction")
+    ]:
+
+        fixed = summary["fixed"][metric]["mean"]
+        current = summary[controller][metric]["mean"]
+
+        improvement = (
+            (fixed - current) /
+            max(abs(fixed), 1e-9)
+        ) * 100
+
+        print(f"{label}: {improvement:.2f}%")
+
+
+# ----------------------------------------
+# SAVE SUMMARY CSV
+# ----------------------------------------
+
+with open(SUMMARY_PATH, "w", newline="") as file:
 
     writer = csv.writer(file)
 
@@ -301,7 +318,7 @@ with open(
         "Standard Deviation"
     ])
 
-    for controller in ["fixed", "dqn"]:
+    for controller in controllers:
 
         for metric, values in summary[controller].items():
 
@@ -313,10 +330,7 @@ with open(
             ])
 
 
-print("\nDetailed results saved to:")
-print(DETAIL_PATH)
+print("\nDetailed results saved:", DETAIL_PATH)
+print("Summary saved:", SUMMARY_PATH)
 
-print("\nSummary saved to:")
-print(SUMMARY_PATH)
-
-print("\nHigh-traffic evaluation completed!")
+print("\nThree-controller evaluation completed!")

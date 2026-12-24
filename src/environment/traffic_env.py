@@ -1,24 +1,37 @@
 
 import os
+from pathlib import Path
+
 import numpy as np
 import gymnasium as gym
 from gymnasium import spaces
 import traci
+
+from src.utils.paths import (
+    NORMAL_SUMO_CONFIG,
+    PROJECT_ROOT,
+    resolve_project_path
+)
 
 
 class TrafficEnv(gym.Env):
 
     metadata = {"render_modes": []}
 
+    # ====================================
+    # INITIALIZATION
+    # ====================================
 
-    def __init__(self, use_gui=False, config_file="simulation/simulation.sumocfg"):
+    def __init__(
+        self,
+        use_gui=False,
+        config_file=None
+    ):
 
         super().__init__()
 
         # Project directory
-        self.project_dir = os.path.dirname(
-            os.path.abspath(__file__)
-        )
+        self.project_dir = str(PROJECT_ROOT)
 
         # SUMO configuration
         self.sumo_home = os.environ.get(
@@ -26,22 +39,28 @@ class TrafficEnv(gym.Env):
             r"C:\Program Files\SUMO"
         )
 
-        self.sumo_binary = os.path.join(
-            self.sumo_home,
-            "bin",
-            "sumo-gui.exe" if use_gui else "sumo.exe"
+        self.sumo_binary = str(
+            Path(self.sumo_home)
+            / "bin"
+            / ("sumo-gui.exe" if use_gui else "sumo.exe")
         )
 
-        self.config_file = os.path.join(
-            self.project_dir,
-            config_file
+        # Resolve SUMO configuration path
+        resolved_config = (
+            NORMAL_SUMO_CONFIG
+            if config_file is None
+            else resolve_project_path(config_file)
         )
 
+        self.config_file = str(resolved_config)
+
+        # Validate SUMO executable
         if not os.path.exists(self.sumo_binary):
             raise FileNotFoundError(
                 "SUMO executable not found: " + self.sumo_binary
             )
 
+        # Validate SUMO configuration
         if not os.path.exists(self.config_file):
             raise FileNotFoundError(
                 "SUMO configuration not found: " + self.config_file
@@ -85,45 +104,6 @@ class TrafficEnv(gym.Env):
 
         self.connected = False
 
-
-        super().__init__()
-
-        # --------------------------------
-        # SUMO CONFIGURATION
-        # --------------------------------
-
-        self.project_dir = os.path.dirname(
-            os.path.abspath(__file__)
-        )
-
-        self.sumo_home = os.environ.get(
-            "SUMO_HOME",
-            r"C:\Program Files\SUMO"
-        )
-
-        self.sumo_binary = os.path.join(
-            self.sumo_home,
-            "bin",
-            "sumo-gui.exe" if use_gui else "sumo.exe"
-        )
-
-        self.config_file = os.path.join(
-            self.project_dir,
-            config_file
-        )
-
-        if not os.path.exists(self.sumo_binary):
-            raise FileNotFoundError(
-                "SUMO executable not found: " + self.sumo_binary
-            )
-
-        if not os.path.exists(self.config_file):
-            raise FileNotFoundError(
-                "SUMO configuration not found: " + self.config_file
-            )
-
-        self.use_gui = use_gui
-        self.simulation_end = 1200
     # ====================================
     # 1. START SIMULATION
     # ====================================
@@ -159,7 +139,6 @@ class TrafficEnv(gym.Env):
         self.elapsed_green = 0
 
         # Identify traffic light
-
         traffic_lights = traci.trafficlight.getIDList()
 
         if not traffic_lights:
@@ -176,7 +155,6 @@ class TrafficEnv(gym.Env):
         self.vertical_links = []
 
         # Identify signal groups
-
         for index, link_group in enumerate(controlled_links):
 
             for connection in link_group:
@@ -209,7 +187,6 @@ class TrafficEnv(gym.Env):
             )
 
         # Begin with North-South green
-
         self.phase = 0
 
         self.set_signal(self.vertical_links)
@@ -220,7 +197,6 @@ class TrafficEnv(gym.Env):
         self.elapsed_green = 1
 
         # Record initial simulation measurements
-
         metrics = self.get_traffic_metrics()
 
         self.episode_queue_sum += metrics["total_queue"]
@@ -354,7 +330,6 @@ class TrafficEnv(gym.Env):
         )
 
         # Normalize traffic measurements
-
         queues = np.clip(queues / 30.0, 0, 1)
         vehicles = np.clip(vehicles / 30.0, 0, 1)
 
@@ -401,15 +376,11 @@ class TrafficEnv(gym.Env):
             waiting_sum += metrics["average_waiting"]
 
             # Record episode-level measurements
-
             self.episode_queue_sum += metrics["total_queue"]
-
             self.episode_waiting_sum += metrics["average_waiting"]
-
             self.episode_seconds += 1
 
             # Count completed vehicle journeys
-
             self.episode_throughput += len(
                 traci.simulation.getArrivedIDList()
             )
@@ -432,7 +403,6 @@ class TrafficEnv(gym.Env):
         other_links = self.get_other_links()
 
         # Yellow transition
-
         self.set_yellow(current_links)
 
         q, w, steps = self.advance_simulation(
@@ -447,7 +417,6 @@ class TrafficEnv(gym.Env):
             return queue_sum, waiting_sum, total_steps
 
         # All-red clearance
-
         total_links = len(
             traci.trafficlight.getControlledLinks(self.tls_id)
         )
@@ -469,7 +438,6 @@ class TrafficEnv(gym.Env):
             return queue_sum, waiting_sum, total_steps
 
         # Switch direction
-
         self.phase = 1 - self.phase
         self.elapsed_green = 0
 
@@ -499,7 +467,6 @@ class TrafficEnv(gym.Env):
         if action == 2:
 
             # Enforce minimum green time
-
             if self.elapsed_green < self.min_green:
 
                 remaining_green = (
@@ -517,7 +484,6 @@ class TrafficEnv(gym.Env):
                 self.elapsed_green += steps
 
             # Switch only if simulation is still running
-
             if traci.simulation.getTime() < self.simulation_end:
 
                 q, w, steps = self.switch_direction()
@@ -555,7 +521,6 @@ class TrafficEnv(gym.Env):
             self.elapsed_green += steps
 
             # Automatically switch at maximum green
-
             if (
                 self.elapsed_green >= self.max_green
                 and traci.simulation.getTime() < self.simulation_end
@@ -575,9 +540,8 @@ class TrafficEnv(gym.Env):
 
         average_waiting = waiting_total / max(elapsed_total, 1)
 
-# Penalize congestion over the actual simulated duration
-
-        reward = -(queue_total + 0.1 * waiting_total) 
+        # Penalize congestion over actual simulated duration
+        reward = -(queue_total + 0.1 * waiting_total)
 
         # --------------------------------
         # RETURN OBSERVATION
@@ -607,6 +571,10 @@ class TrafficEnv(gym.Env):
             info
         )
 
+    # ====================================
+    # 8. EPISODE METRICS
+    # ====================================
+
     def get_episode_metrics(self):
 
         seconds = max(self.episode_seconds, 1)
@@ -626,7 +594,7 @@ class TrafficEnv(gym.Env):
         }
 
     # ====================================
-    # 8. CLOSE SIMULATION
+    # 9. CLOSE SIMULATION
     # ====================================
 
     def close(self):

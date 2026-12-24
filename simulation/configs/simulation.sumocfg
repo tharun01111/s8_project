@@ -1,8 +1,8 @@
 <configuration>
 
     <input>
-        <net-file value="intersection.net.xml"/>
-        <route-files value="routes_high.rou.xml"/>
+        <net-file value="../network/intersection.net.xml"/>
+        <route-files value="../routes/routes.rou.xml"/>
     </input>
 
     <time>

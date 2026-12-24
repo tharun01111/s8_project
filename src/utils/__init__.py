@@ -1,0 +1,39 @@
+"""Shared project utilities."""
+
+from src.utils.paths import (
+    CONFIGS_DIR,
+    DIAGNOSTICS_RESULTS_DIR,
+    DOCS_DIR,
+    EVALUATION_RESULTS_DIR,
+    HIGH_MODEL_PATH,
+    HIGH_SUMO_CONFIG,
+    MODELS_DIR,
+    NETWORK_DIR,
+    NORMAL_MODEL_PATH,
+    NORMAL_SUMO_CONFIG,
+    PROJECT_ROOT,
+    RESULTS_DIR,
+    ROUTES_DIR,
+    SIMULATION_DIR,
+    TRAINING_RESULTS_DIR,
+    resolve_project_path,
+)
+
+__all__ = [
+    "PROJECT_ROOT",
+    "SIMULATION_DIR",
+    "NETWORK_DIR",
+    "ROUTES_DIR",
+    "CONFIGS_DIR",
+    "NORMAL_SUMO_CONFIG",
+    "HIGH_SUMO_CONFIG",
+    "MODELS_DIR",
+    "NORMAL_MODEL_PATH",
+    "HIGH_MODEL_PATH",
+    "RESULTS_DIR",
+    "TRAINING_RESULTS_DIR",
+    "EVALUATION_RESULTS_DIR",
+    "DIAGNOSTICS_RESULTS_DIR",
+    "DOCS_DIR",
+    "resolve_project_path",
+]

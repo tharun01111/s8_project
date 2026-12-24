@@ -1,37 +1,33 @@
 
-import os
+import sys
 import csv
 import statistics
+from pathlib import Path
 
-from traffic_env import TrafficEnv
-from dqn_agent import DQNAgent
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from src.environment.traffic_env import TrafficEnv
+from src.agents.dqn_agent import DQNAgent
+from src.utils.paths import EVALUATION_RESULTS_DIR, NORMAL_MODEL_PATH
 
 
 # ----------------------------------------
 # CONFIGURATION
 # ----------------------------------------
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+BASE_DIR = PROJECT_ROOT
 
-MODEL_PATH = os.path.join(
-    BASE_DIR,
-    "models",
-    "dqn_traffic_model.pth"
-)
+MODEL_PATH = NORMAL_MODEL_PATH
 
-RESULTS_DIR = os.path.join(BASE_DIR, "results")
+RESULTS_DIR = EVALUATION_RESULTS_DIR
 
-DETAIL_PATH = os.path.join(
-    RESULTS_DIR,
-    "multi_seed_details.csv"
-)
+DETAIL_PATH = RESULTS_DIR / "multi_seed_details.csv"
 
-SUMMARY_PATH = os.path.join(
-    RESULTS_DIR,
-    "multi_seed_summary.csv"
-)
+SUMMARY_PATH = RESULTS_DIR / "multi_seed_summary.csv"
 
-os.makedirs(RESULTS_DIR, exist_ok=True)
+RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 
 SEEDS = [11, 22, 33, 44, 55]
 
@@ -43,8 +39,8 @@ ACTION_SIZE = 4
 # LOAD TRAINED DQN
 # ----------------------------------------
 
-if not os.path.exists(MODEL_PATH):
-    raise FileNotFoundError(MODEL_PATH)
+if not MODEL_PATH.exists():
+    raise FileNotFoundError(str(MODEL_PATH))
 
 agent = DQNAgent(
     state_size=STATE_SIZE,

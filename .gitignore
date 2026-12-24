@@ -10,6 +10,8 @@ __pycache__/
 # IDE files
 .vscode/
 .idea/
+*.swp
+*.swo
 
 # Operating system
 .DS_Store
@@ -18,6 +20,8 @@ Thumbs.db
 # SUMO temporary files and logs
 *.log
 *.xml.tmp
+*.err
+tripinfo*.xml
 
 # Python test cache
 .pytest_cache/
