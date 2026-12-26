@@ -3,7 +3,6 @@ import argparse
 import sys
 import csv
 import statistics
-from collections import Counter
 from datetime import datetime
 from pathlib import Path
 
@@ -153,7 +152,7 @@ randomized_agent.load(RANDOMIZED_MODEL)
 # RUN ONE EXPERIMENT
 # ----------------------------------------
 
-def run_experiment(controller, seed, action_counter=None):
+def run_experiment(controller, seed):
 
     # Use the same undiscounted evaluation environment
     # for every controller.
@@ -217,9 +216,6 @@ def run_experiment(controller, seed, action_counter=None):
                     "Unknown controller: " + controller
                 )
 
-            if action_counter is not None:
-                action_counter[action] += 1
-
             (
                 next_state,
                 reward,
@@ -271,20 +267,11 @@ for seed in SEEDS:
     print("EVALUATION SEED:", seed)
     print("================================")
 
-    action_counts = {
-        controller: Counter()
-        for controller in controllers
-    }
-
     for controller in controllers:
 
         print("\nController:", controller)
 
-        result = run_experiment(
-            controller,
-            seed,
-            action_counter=action_counts[controller]
-        )
+        result = run_experiment(controller, seed)
 
         all_results.append(result)
 
@@ -294,13 +281,6 @@ for seed in SEEDS:
             f"Throughput: {result['throughput']} | "
             f"Reward: {result['total_reward']:.2f}"
         )
-
-    print("\nACTION DISTRIBUTION")
-
-    for controller, counts in action_counts.items():
-        print(f"\n{controller}")
-        for action in range(4):
-            print(f"Action {action}: {counts[action]}")
 
 
 # ----------------------------------------
