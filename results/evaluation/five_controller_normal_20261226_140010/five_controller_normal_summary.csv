@@ -1,0 +1,21 @@
+Controller,Metric,Mean,Standard Deviation
+fixed,average_queue,1.9458333333333333,0.041172064423452115
+fixed,average_waiting,1.3910840622612688,0.03290107961112389
+fixed,throughput,336,0.0
+fixed,total_reward,-2501.930087471352,53.26411279291128
+normal_dqn,average_queue,1.3635,0.042554703356712235
+normal_dqn,average_waiting,0.6740134879009883,0.028033102504047027
+normal_dqn,throughput,336,0.0
+normal_dqn,total_reward,-1717.0816185481185,54.30804795064148
+high_dqn,average_queue,2.626333333333333,0.13897141992350626
+high_dqn,average_waiting,1.7298941794939668,0.1450058903654582
+high_dqn,throughput,336,0.0
+high_dqn,total_reward,-3359.1873015392766,180.92074819950545
+duration_aware_dqn,average_queue,1.3413333333333333,0.06249055484186744
+duration_aware_dqn,average_waiting,0.6769553314740815,0.029753845172966153
+duration_aware_dqn,throughput,336,0.0
+duration_aware_dqn,total_reward,-1690.8346397768896,78.45201456385047
+randomized_dqn,average_queue,1.3413333333333333,0.06249055484186744
+randomized_dqn,average_waiting,0.6769553314740815,0.029753845172966153
+randomized_dqn,throughput,336,0.0
+randomized_dqn,total_reward,-1690.83463977689,78.45201456385053
