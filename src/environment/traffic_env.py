@@ -25,7 +25,9 @@ class TrafficEnv(gym.Env):
     def __init__(
         self,
         use_gui=False,
-        config_file=None
+        config_file=None,
+        discounted_rewards=False,
+        gamma_per_second=(0.99 ** (1 / 10))
     ):
 
         super().__init__()
@@ -67,6 +69,8 @@ class TrafficEnv(gym.Env):
             )
 
         self.use_gui = use_gui
+        self.discounted_rewards = discounted_rewards
+        self.gamma_per_second = gamma_per_second
         self.simulation_end = 1200
 
         # Traffic monitoring
@@ -375,6 +379,22 @@ class TrafficEnv(gym.Env):
             queue_sum += metrics["total_queue"]
             waiting_sum += metrics["average_waiting"]
 
+            # Accumulate per-second discounted reward for the
+            # duration-aware experiment.
+            if self.discounted_rewards and hasattr(self, "_step_reward"):
+
+                per_second_reward = -(
+                    metrics["total_queue"]
+                    + 0.1 * metrics["average_waiting"]
+                )
+
+                self._step_reward += (
+                    (self.gamma_per_second ** self._step_elapsed_seconds)
+                    * per_second_reward
+                )
+
+                self._step_elapsed_seconds += 1
+
             # Record episode-level measurements
             self.episode_queue_sum += metrics["total_queue"]
             self.episode_waiting_sum += metrics["average_waiting"]
@@ -455,6 +475,10 @@ class TrafficEnv(gym.Env):
 
         if not self.action_space.contains(action):
             raise ValueError("Invalid traffic action!")
+
+        # Reset reward and duration counters for this decision.
+        self._step_reward = 0.0
+        self._step_elapsed_seconds = 0
 
         queue_total = 0
         waiting_total = 0
@@ -541,7 +565,10 @@ class TrafficEnv(gym.Env):
         average_waiting = waiting_total / max(elapsed_total, 1)
 
         # Penalize congestion over actual simulated duration
-        reward = -(queue_total + 0.1 * waiting_total)
+        if self.discounted_rewards:
+            reward = self._step_reward
+        else:
+            reward = -(queue_total + 0.1 * waiting_total)
 
         # --------------------------------
         # RETURN OBSERVATION
@@ -560,6 +587,7 @@ class TrafficEnv(gym.Env):
             "waiting_time": average_waiting,
             "phase": self.phase,
             "elapsed_green": self.elapsed_green,
+            "duration_seconds": elapsed_total,
             "simulation_time": traci.simulation.getTime()
         }
 

@@ -1,0 +1,17 @@
+Controller,Metric,Mean,Standard Deviation
+fixed,average_queue,15.528,0.13415579666111305
+fixed,average_waiting,3.2537684021291415,0.017218024929448243
+fixed,throughput,668,0.0
+fixed,total_reward,-19024.052208255496,162.07550623550506
+normal_dqn,average_queue,16.120666666666665,0.2709015298755038
+normal_dqn,average_waiting,3.208003652093512,0.03809242063373353
+normal_dqn,throughput,668,0.0
+normal_dqn,total_reward,-19729.76043825122,324.8814954108265
+high_dqn,average_queue,12.216833333333334,0.18385286236553405
+high_dqn,average_waiting,4.818605106544651,0.12319680245175277
+high_dqn,throughput,668,0.0
+high_dqn,total_reward,-15238.432612785358,231.60933957516355
+duration_aware_dqn,average_queue,15.529666666666666,0.45527220185047246
+duration_aware_dqn,average_waiting,3.2490044034826218,0.061422428478915006
+duration_aware_dqn,throughput,668,0.0
+duration_aware_dqn,total_reward,-19025.480528417917,549.5379890246967
